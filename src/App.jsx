@@ -24,7 +24,23 @@ import { getUsers } from "./services/userService.js";
 import "./App.css";
 
 function App() {
-  const [users, setUsers] = useState([]);
+  // Load saved users from localStorage
+  const [users, setUsers] = useState(() => {
+    try {
+      const savedUsers = localStorage.getItem("student_management_users");
+
+      if (savedUsers !== null) {
+        const parsedUsers = JSON.parse(savedUsers);
+        return Array.isArray(parsedUsers) ? parsedUsers : [];
+      }
+
+      return [];
+    } catch {
+      localStorage.removeItem("student_management_users");
+      return [];
+    }
+  });
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -39,9 +55,16 @@ function App() {
 
   const { isAuthenticated, login, logout } = useAuth();
 
-  // Fetch users from API
+  // Load saved users or fetch from API
   useEffect(() => {
     let isMounted = true;
+
+    const savedUsers = localStorage.getItem("student_management_users");
+
+    if (savedUsers !== null) {
+      setLoading(false);
+      return;
+    }
 
     getUsers()
       .then((data) => {
@@ -62,6 +85,16 @@ function App() {
       isMounted = false;
     };
   }, []);
+
+  // Save users to localStorage
+  useEffect(() => {
+    if (!loading && !error) {
+      localStorage.setItem(
+        "student_management_users",
+        JSON.stringify(users)
+      );
+    }
+  }, [users, loading, error]);
 
   // Add user
   const addUser = useCallback((e) => {
